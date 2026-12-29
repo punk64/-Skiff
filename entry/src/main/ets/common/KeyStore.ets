@@ -110,23 +110,27 @@ export async function createKey(ctx: common.Context, alg: string, pass: string):
   const name: string = prefixOf(alg) + '_' + Date.now().toString()
   const privPath: string = d + '/' + name
   const pubPath: string = privPath + '.pub'
-  const priv: fs.File = fs.openSync(privPath, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC)
-  const pub: fs.File = fs.openSync(pubPath, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC)
+  const mode: number = fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC
+  const priv: fs.File = await fs.open(privPath, mode)
+  let pub: fs.File | null = null
   try {
+    pub = await fs.open(pubPath, mode)
     await generateKeyPair(alg, pass.length === 0 ? null : pass, priv.fd, pub.fd)
   } finally {
     try {
-      fs.closeSync(priv)
+      await fs.close(priv)
     } catch (e) {
     }
-    try {
-      fs.closeSync(pub)
-    } catch (e) {
+    if (pub !== null) {
+      try {
+        await fs.close(pub)
+      } catch (e) {
+      }
     }
   }
   let size: number = 0
   try {
-    size = fs.statSync(privPath).size
+    size = (await fs.stat(privPath)).size
   } catch (e) {
   }
   return {
