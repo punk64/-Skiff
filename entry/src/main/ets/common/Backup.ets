@@ -300,13 +300,13 @@ export async function exportToFile(ctx: common.UIAbilityContext, text: string): 
   }
   let f: fs.File | null = null
   try {
-    f = fs.openSync(uris[0], fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC)
-    fs.writeSync(f.fd, text)
+    f = await fs.open(uris[0], fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC)
+    await fs.write(f.fd, text)
     return uris[0]
   } finally {
     if (f !== null) {
       try {
-        fs.closeSync(f)
+        await fs.close(f)
       } catch (e) {
       }
     }
